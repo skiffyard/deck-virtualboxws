@@ -1,6 +1,6 @@
 [package]
-name = "@deckyard/virtualboxws"
-version = "0.4.0"
+name = "@skiffyard/virtualboxws"
+version = "0.5.0"
 description = "Oracle VirtualBox 7 through its SOAP web service (vboxwebsrv): machines, power, snapshots, clones, OVA import and export, guest properties"
 license = "LGPL-3.0-only"
 authors = ["mplx <mplx@jennifer-lang.dev>"]
@@ -10,9 +10,9 @@ capabilities = ["net"]
 keywords = ["virtualbox", "vboxwebsrv", "soap", "vm", "virtualization", "snapshot", "ova"]
 
 [package.urls]
-deck = "https://raw.githubusercontent.com/deckyard/deck-virtualboxws/main/deck.toml"
-homepage = "https://github.com/deckyard/deck-virtualboxws"
-manual = "https://deckyard.github.io/deck-virtualboxws/"
+deck = "https://raw.githubusercontent.com/skiffyard/deck-virtualboxws/main/deck.toml"
+homepage = "https://github.com/skiffyard/deck-virtualboxws"
+manual = "https://skiffyard.github.io/deck-virtualboxws/"
 
 [engines]
 jennifer = ">=0.28.0"
