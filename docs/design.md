@@ -5,7 +5,7 @@
 
 ## Scope
 
-`@deckyard/virtualboxws` drives Oracle™ VirtualBox™ 7 through its SOAP web
+`@skiffyard/virtualboxws` drives Oracle™ VirtualBox™ 7 through its SOAP web
 service, `vboxwebsrv`, for a host that can be reached over the network but
 where running programs is not wanted: logon and logoff, machines, power,
 snapshots, clones, OVA import and export, and guest properties. `call`

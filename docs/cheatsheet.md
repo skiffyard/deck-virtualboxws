@@ -3,11 +3,11 @@
 
 # virtualboxws cheatsheet
 
-Every export of `@deckyard/virtualboxws`. Guides are listed in
+Every export of `@skiffyard/virtualboxws`. Guides are listed in
 [the introduction](index.md).
 
 ```jennifer
-import "@deckyard/virtualboxws/" as virtualboxws;
+import "@skiffyard/virtualboxws/" as virtualboxws;
 ```
 
 Every failure is a `VirtualboxwsError` (kind `"virtualboxws"`), except a

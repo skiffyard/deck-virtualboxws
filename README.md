@@ -1,8 +1,8 @@
-# @deckyard/virtualboxws
+# @skiffyard/virtualboxws
 
-[![test](https://github.com/deckyard/deck-virtualboxws/actions/workflows/test.yml/badge.svg)](https://github.com/deckyard/deck-virtualboxws/actions/workflows/test.yml)
-[![Documentation](https://img.shields.io/badge/docs-github%20pages-blue)](https://deckyard.github.io/deck-virtualboxws/)
-[![release](https://img.shields.io/github/v/release/deckyard/deck-virtualboxws)](https://github.com/deckyard/deck-virtualboxws/releases/latest)
+[![test](https://github.com/skiffyard/deck-virtualboxws/actions/workflows/test.yml/badge.svg)](https://github.com/skiffyard/deck-virtualboxws/actions/workflows/test.yml)
+[![Documentation](https://img.shields.io/badge/docs-github%20pages-blue)](https://skiffyard.github.io/deck-virtualboxws/)
+[![release](https://img.shields.io/github/v/release/skiffyard/deck-virtualboxws)](https://github.com/skiffyard/deck-virtualboxws/releases/latest)
 
 Oracle™ VirtualBox™ 7 for [Jennifer](https://jennifer-lang.dev/) programs,
 through VirtualBox's SOAP web service (`vboxwebsrv`): list machines, start
@@ -13,12 +13,14 @@ of by running `VBoxManage` (that is the
 Every object reference is released, long operations have deadlines, and
 the password is not sent over plain http to another machine unless asked.
 
-**[Documentation](https://deckyard.github.io/deck-virtualboxws/)**
+This deck is part of [Skiffyard](https://github.com/skiffyard), small community decks for [Jennifer](https://jennifer-lang.dev/).
+
+**[Documentation](https://skiffyard.github.io/deck-virtualboxws/)**
 
 ## Install
 
 ```sh
-jvc add @deckyard/virtualboxws
+jvc add @skiffyard/virtualboxws
 ```
 
 This vendors the deck to `vendor/<scope>/virtualboxws/`. Without `jvc`, unpack the
@@ -30,7 +32,7 @@ This vendors the deck to `vendor/<scope>/virtualboxws/`. Without `jvc`, unpack t
 use io;
 use os;
 
-import "@deckyard/virtualboxws/" as virtualboxws;
+import "@skiffyard/virtualboxws/" as virtualboxws;
 
 def s as virtualboxws.Session init virtualboxws.logon(
     virtualboxws.endpoint("https://vmhost:18083/"), "admin", os.getEnv("VBOX_PASSWORD"));

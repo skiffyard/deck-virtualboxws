@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: LGPL-3.0-only -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
 
-# @deckyard/virtualboxws
+# @skiffyard/virtualboxws
 
 Oracle™ VirtualBox™ 7 from a Jennifer program over VirtualBox's SOAP web
 service, `vboxwebsrv`: for a VirtualBox host the program reaches over the
@@ -9,6 +9,8 @@ network and cannot run programs on. Where the program can run `VBoxManage`
 (locally or over `ssh`), the [`@deckyard/virtualbox`](https://github.com/deckyard/deck-virtualbox)
 deck does more; the two decks name their functions and fields alike, so
 code moves between them with few changes.
+
+This deck is part of [Skiffyard](https://github.com/skiffyard), small community decks for [Jennifer](https://jennifer-lang.dev/).
 
 - **Machines**: the registered and the running machines, one machine's
   details, its state.
@@ -25,7 +27,7 @@ code moves between them with few changes.
 Snippets assume this import, and add the `use` lines they need:
 
 ```jennifer
-import "@deckyard/virtualboxws/" as virtualboxws;
+import "@skiffyard/virtualboxws/" as virtualboxws;
 ```
 
 The trailing slash resolves to the entry module. Every call takes the
