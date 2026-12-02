@@ -17,9 +17,9 @@
 
 use fs;
 use io;
+use net;
 use os;
 
-import "http.j" as http;
 import "../src/virtualboxws.j" as virtualboxws;
 
 def url as string init os.getEnv("VBOXWS_URL");
@@ -31,9 +31,7 @@ if ($url == "") {
 try {
     def c as virtualboxws.Config init virtualboxws.endpoint($url);
     if (os.getEnv("VBOXWS_CA") != "") {
-        $c = virtualboxws.withTls(
-            $c,
-            http.TlsOptions{caCert: fs.readBytes(os.getEnv("VBOXWS_CA"))});
+        $c = virtualboxws.withTls($c, net.TLSOptions{caCert: fs.readBytes(os.getEnv("VBOXWS_CA"))});
     }
     def s as virtualboxws.Session init virtualboxws.logon(
         $c,

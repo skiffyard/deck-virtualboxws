@@ -22,10 +22,10 @@ session's references.
 
 ```jennifer
 use fs;
-import "http.j" as http;
+use net;
 
 def c as virtualboxws.Config init virtualboxws.endpoint("https://vmhost:18083/");
-$c = virtualboxws.withTls($c, http.TlsOptions{caCert: fs.readBytes("/etc/vbox/ca.pem")});
+$c = virtualboxws.withTls($c, net.TLSOptions{caCert: fs.readBytes("/etc/vbox/ca.pem")});
 ```
 
 `endpoint` refuses a URL with a login part, a query or a fragment, and

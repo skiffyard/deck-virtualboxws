@@ -86,7 +86,7 @@ def const COM_CODES as map of string to string init {
  * the `with*` functions.
  *
  * @field url {string} the service's URL, such as `https://vmhost:18083/`
- * @field tls {http.TlsOptions} certificate checks for an `https` URL
+ * @field tls {net.TLSOptions} certificate checks for an `https` URL
  * @field allowPlainHttp {bool} whether a plain `http` URL to another machine is allowed (the password then crosses the network in clear)
  * @field timeoutMs {int} how long an ordinary request may take
  * @field longTimeoutMs {int} how long a long operation may take
@@ -94,7 +94,7 @@ def const COM_CODES as map of string to string init {
  */
 export def struct Config {
     url as string,
-    tls as http.TlsOptions,
+    tls as net.TLSOptions,
     allowPlainHttp as bool,
     timeoutMs as int,
     longTimeoutMs as int,
@@ -209,7 +209,7 @@ func cleaned(s as string, most as int) {
 export func endpoint(url as string) {
     def c as Config init Config{
         url: $url,
-        tls: http.TlsOptions{skipVerify: false},
+        tls: net.TLSOptions{skipVerify: false},
         allowPlainHttp: false,
         timeoutMs: DEFAULT_TIMEOUT_MS,
         longTimeoutMs: DEFAULT_LONG_TIMEOUT_MS,
@@ -225,10 +225,10 @@ export func endpoint(url as string) {
  * only, no check at all (`skipVerify`).
  *
  * @param c {Config} the configuration
- * @param tls {http.TlsOptions} the options
+ * @param tls {net.TLSOptions} the options
  * @return {Config} the changed copy
  */
-export func withTls(c as Config, tls as http.TlsOptions) {
+export func withTls(c as Config, tls as net.TLSOptions) {
     def out as Config init $c;
     $out.tls = $tls;
     return $out;
@@ -617,7 +617,7 @@ func exchange(
     what as string) {
     def body as string init envelope($method, $args);
     def url as string init $c.url;
-    def tls as http.TlsOptions init $c.tls;
+    def tls as net.TLSOptions init $c.tls;
     def maxBytes as int init $c.maxBytes;
     def t as task of http.Response init spawn {
         return http.send(
@@ -1114,16 +1114,13 @@ func waitFor(s as Session, progress as string, timeoutMs as int, what as string)
 # httpOptions is the http.Options a positional timeout, body cap and TLS
 # setting stand for: a timeout of 0 means no idle timeout, as it did for the
 # positional calls.
-func httpOptions(timeoutMs as int, maxBytes as int, tls as http.TlsOptions) {
+func httpOptions(timeoutMs as int, maxBytes as int, tls as net.TLSOptions) {
     def o as http.Options;
     $o.timeoutMs = $timeoutMs;
     if ($timeoutMs == 0) {
         $o.timeoutMs = math.MAX_INT;
     }
     $o.maxBytes = $maxBytes;
-    def t as net.TLSOptions;
-    $t.skipVerify = $tls.skipVerify;
-    $t.caCert = $tls.caCert;
-    $o.tlsOptions = $t;
+    $o.tlsOptions = $tls;
     return $o;
 }

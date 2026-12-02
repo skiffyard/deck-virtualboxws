@@ -90,7 +90,7 @@ and a service that cannot be reached (a `net.NetError`, kind `"net"`). A `c` arg
 | Field | Meaning |
 |---|---|
 | `url as string` | the service's URL |
-| `tls as http.TlsOptions` | certificate checks for `https` |
+| `tls as net.TLSOptions` | certificate checks for `https` |
 | `allowPlainHttp as bool` | plain `http` to another machine allowed |
 | `timeoutMs as int` | the deadline of an ordinary request |
 | `longTimeoutMs as int` | the deadline of the long operations |
