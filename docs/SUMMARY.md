@@ -9,6 +9,7 @@
 
 - [Connecting](connecting.md)
 - [Machines](machines.md)
+- [Errors](errors.md)
 
 # Reference
 
