@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # virtualboxws - core: the endpoint, the web session, the SOAP exchange, faults
 # and their codes, object references, progress objects, and `call`. Spliced
@@ -12,7 +12,10 @@ export def const DEFAULT_URL as string init "http://localhost:18083/";
 /** How long an ordinary request may take, in milliseconds: one minute. */
 export def const DEFAULT_TIMEOUT_MS as int init 60000;
 
-/** How long a start, power-off, snapshot, clone, import or export may take, in milliseconds: one hour. */
+/**
+ * How long a start, power-off, snapshot, clone, import or export may take, in milliseconds: one
+ * hour.
+ */
 export def const DEFAULT_LONG_TIMEOUT_MS as int init 3600000;
 
 /** The largest reply read, in bytes: 1 MiB, ten times a big host's machine list. */
@@ -33,7 +36,8 @@ def const CONTROL as string init '[\x00-\x1f\x7f-\x9f]';
 
 # what an error message never shows: control characters and the bidi controls
 # that reorder a terminal line
-def const UNSHOWN as string init '[\x00-\x1f\x7f-\x9f\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}]';
+def const UNSHOWN as string init '[\x00-\x1f\x7f-\x9f\x{200e}\x{200f}' +
+    '\x{202a}-\x{202e}\x{2066}-\x{2069}]';
 
 # the hosts plain http is allowed to without `withPlainHttp`
 def const LOOPBACK as list of string init ["127.0.0.1", "localhost", "[::1]"];
@@ -87,7 +91,8 @@ def const COM_CODES as map of string to string init {
  *
  * @field url {string} the service's URL, such as `https://vmhost:18083/`
  * @field tls {net.TLSOptions} certificate checks for an `https` URL
- * @field allowPlainHttp {bool} whether a plain `http` URL to another machine is allowed (the password then crosses the network in clear)
+ * @field allowPlainHttp {bool} whether a plain `http` URL to another machine is allowed (the
+ *   password then crosses the network in clear)
  * @field timeoutMs {int} how long an ordinary request may take
  * @field longTimeoutMs {int} how long a long operation may take
  * @field maxBytes {int} the largest reply read
@@ -127,8 +132,14 @@ export def struct Session {
  *
  * @field kind {string} always `"virtualboxws"`
  * @field message {string} `virtualboxws: ` and what went wrong
- * @field reason {string} `"fault"` (the service answered with a SOAP fault), `"http"` (an HTTP error without a fault), `"timeout"` (no answer within the deadline, or a long operation not done by it), `"unreachable"` (no complete reply; a service that cannot be reached at all is a `net.NetError`, kind `"net"`), `"reply"` (a reply that is not the expected SOAP), `"operation"` (a long operation such as a clone or an import failed; `code` is its result code), or `""` for any other failure (a check before the call, a refused logon's follow-up checks)
- * @field code {string} the fault's code: a `VBOX_E_*` or COM `E_*` name, `0x` and eight hex digits, or `INVALID_OBJECT` for a reference the service no longer knows; `""` when there is none
+ * @field reason {string} `"fault"` (the service answered with a SOAP fault), `"http"` (an HTTP
+ *   error without a fault), `"timeout"` (no answer within the deadline, or a long operation not
+ *   done by it), `"unreachable"` (no complete reply; a service that cannot be reached at all is a
+ *   `net.NetError`, kind `"net"`), `"reply"` (a reply that is not the expected SOAP), `"operation"`
+ *   (a long operation such as a clone or an import failed; `code` is its result code), or `""` for
+ *   any other failure (a check before the call, a refused logon's follow-up checks)
+ * @field code {string} the fault's code: a `VBOX_E_*` or COM `E_*` name, `0x` and eight hex digits,
+ *   or `INVALID_OBJECT` for a reference the service no longer knows; `""` when there is none
  * @field status {int} the HTTP status of the reply, 0 when there was none
  */
 export def struct VirtualboxwsError {
@@ -202,11 +213,12 @@ func cleaned(s as string, most as int) {
  *
  * @param url {string} the service's URL: `https://host:18083/`, or `http://localhost:18083/`
  * @return {Config} the configuration
- * @throws {VirtualboxwsError} kind "virtualboxws" if the URL is not http(s) with a host, holds a login part, a query or a fragment, or is plain http to another machine
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the URL is not http(s) with a host, holds a
+ *   login part, a query or a fragment, or is plain http to another machine
  * @example
  *   def c as virtualboxws.Config init virtualboxws.endpoint("https://vmhost:18083/");
  */
-export func endpoint(url as string) {
+export func endpoint(url as string) as Config {
     def c as Config init Config{
         url: $url,
         tls: net.TLSOptions{skipVerify: false},
@@ -228,7 +240,7 @@ export func endpoint(url as string) {
  * @param tls {net.TLSOptions} the options
  * @return {Config} the changed copy
  */
-export func withTls(c as Config, tls as net.TLSOptions) {
+export func withTls(c as Config, tls as net.TLSOptions) as Config {
     def out as Config init $c;
     $out.tls = $tls;
     return $out;
@@ -243,7 +255,7 @@ export func withTls(c as Config, tls as net.TLSOptions) {
  * @param c {Config} the configuration
  * @return {Config} the changed copy
  */
-export func withPlainHttp(c as Config) {
+export func withPlainHttp(c as Config) as Config {
     def out as Config init $c;
     $out.allowPlainHttp = true;
     return $out;
@@ -257,7 +269,7 @@ export func withPlainHttp(c as Config) {
  * @return {Config} the changed copy
  * @throws {VirtualboxwsError} kind "virtualboxws" if it is out of range
  */
-export func withTimeout(c as Config, ms as int) {
+export func withTimeout(c as Config, ms as int) as Config {
     checkRange($ms, 1000, 86400000, "the timeout");
     def out as Config init $c;
     $out.timeoutMs = $ms;
@@ -272,7 +284,7 @@ export func withTimeout(c as Config, ms as int) {
  * @return {Config} the changed copy
  * @throws {VirtualboxwsError} kind "virtualboxws" if it is out of range
  */
-export func withLongTimeout(c as Config, ms as int) {
+export func withLongTimeout(c as Config, ms as int) as Config {
     checkRange($ms, 1000, 86400000, "the long timeout");
     def out as Config init $c;
     $out.longTimeoutMs = $ms;
@@ -287,7 +299,7 @@ export func withLongTimeout(c as Config, ms as int) {
  * @return {Config} the changed copy
  * @throws {VirtualboxwsError} kind "virtualboxws" if it is out of range
  */
-export func withMaxBytes(c as Config, most as int) {
+export func withMaxBytes(c as Config, most as int) as Config {
     checkRange($most, 65536, 67108864, "the reply cap");
     def out as Config init $c;
     $out.maxBytes = $most;
@@ -304,8 +316,8 @@ func checkUrl(c as Config) {
     def url as string init $c.url;
     if (regex.matches('[\x00-\x20\x7f-\x9f]', $url) or strings.contains($url, "#") or
         strings.contains($url, "?") or strings.contains(authority($url), "@")) {
-        fail("the URL must be http(s)://host[:port]/path without spaces, login, query or fragment, got " +
-            shown($url));
+        fail("the URL must be http(s)://host[:port]/path without spaces, login, query or " +
+            "fragment, got " + shown($url));
     }
     def u as uri.Uri;
     try {
@@ -431,11 +443,12 @@ func checkRange(n as int, low as int, high as int, what as string) {
  * @param username {string} the user
  * @param password {string} the password
  * @return {Session} the session, for every other call
- * @throws {VirtualboxwsError} kind "virtualboxws" if the URL is refused, the service cannot be reached, refuses the logon, or runs VirtualBox older than 7
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the URL is refused, the service cannot be
+ *   reached, refuses the logon, or runs VirtualBox older than 7
  * @example
  *   def s as virtualboxws.Session init virtualboxws.logon($c, "admin", os.getEnv("VBOX_PASSWORD"));
  */
-export func logon(c as Config, username as string, password as string) {
+export func logon(c as Config, username as string, password as string) as Session {
     checkUrl($c);
     checkChars($username, "the user");
     checkChars($password, "the password");
@@ -494,9 +507,10 @@ export func logon(c as Config, username as string, password as string) {
  * End the web session; the service frees every object it held.
  *
  * @param s {Session} the session
- * @throws {VirtualboxwsError} kind "virtualboxws" if the service cannot be reached or refuses (a session it already ended is not an error)
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the service cannot be reached or refuses (a
+ *   session it already ended is not an error)
  */
-export func logoff(s as Session) {
+export func logoff(s as Session) as null {
     try {
         exchange(
             $s.config,
@@ -535,18 +549,24 @@ func logoffQuietly(s as Session) {
  * caller's to `release`.
  *
  * @param s {Session} the session
- * @param method {string} the method, as the WSDL names it: `IVirtualBox_getHomeFolder`, `IMachine_getMemorySize`
+ * @param method {string} the method, as the WSDL names it: `IVirtualBox_getHomeFolder`,
+ *   `IMachine_getMemorySize`
  * @param args {map of string to list of string} the parameters
  * @return {map of string to list of string} the reply's elements
- * @throws {VirtualboxwsError} kind "virtualboxws" if the method or a parameter name is malformed, or the call fails
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the method or a parameter name is malformed,
+ *   or the call fails
  * @example
- *   def r as map of string to list of string init virtualboxws.call($s, "IVirtualBox_getHomeFolder",
- *       {"_this": [$s.vbox]});
+ *   def r as map of string to list of string init virtualboxws.call(
+ *       $s, "IVirtualBox_getHomeFolder", {"_this": [$s.vbox]});
  *   io.printf("%s\n", $r["returnval"][0]);
  */
-export func call(s as Session, method as string, args as map of string to list of string) {
+export func call(
+    s as Session,
+    method as string,
+    args as map of string to list of string) as map of string to list of string {
     if (not regex.matches('^I[A-Za-z0-9]{1,63}_[A-Za-z][A-Za-z0-9]{0,63}$', $method)) {
-        fail("the method must be Interface_method, such as IMachine_getName, got " + shown($method));
+        fail("the method must be Interface_method, such as IMachine_getName, got " +
+            shown($method));
     }
     for (def name in maps.keys($args)) {
         if (not regex.matches('^[A-Za-z_][A-Za-z0-9_]{0,63}$', $name)) {
@@ -605,7 +625,8 @@ func attribute(s as Session, iface as string, name as string, this as string, wh
  * @param timeoutMs {int} the deadline
  * @param what {string} the operation, for error messages
  * @return {map of string to list of string} the reply's elements
- * @throws {VirtualboxwsError} kind "virtualboxws" if the reply is incomplete, answers too late or not SOAP, or returns a fault
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the reply is incomplete, answers too late or
+ *   not SOAP, or returns a fault
  * @throws {Error} kind "limit" if the reply is over `maxBytes`
  * @throws {net.NetError} kind "net" if the service cannot be reached
  */
@@ -631,7 +652,7 @@ func exchange(
     try {
         $r = task.waitTimeout($t, $timeoutMs);
     } catch (e) {
-        # kind "cancelled" (jennifer after 0.25); the message is for older interpreters
+        # the caller cancelled the task: kind "cancelled"
         if ($e.kind == "cancelled" or $e.message == "task cancelled") {
             task.cancel($t);
             task.discard($t);
@@ -652,8 +673,7 @@ func exchange(
                 "",
                 0);
         }
-        # A cap is kind "limit" (jennifer after 0.25: http, net); the message
-        # match is for older interpreters and goes with the next floor raise.
+        # A cap is kind "limit" (http, net).
         if ($e.kind == "limit" or strings.contains($e.message, "body exceeds ")) {
             throw Error{
                 kind: "limit",
@@ -708,7 +728,8 @@ func envelope(method as string, args as map of string to list of string) {
  * @param method {string} the method called
  * @param what {string} the operation, for error messages
  * @return {map of string to list of string} the reply's elements by name
- * @throws {VirtualboxwsError} kind "virtualboxws" for a fault, an HTTP error or a reply that is not the method's
+ * @throws {VirtualboxwsError} kind "virtualboxws" for a fault, an HTTP error or a reply that is not
+ *   the method's
  */
 func reply(r as http.Response, method as string, what as string) {
     def doc as xml.Value;
@@ -759,7 +780,8 @@ func reply(r as http.Response, method as string, what as string) {
     }
     if (xml.namespace($top) != VBOX_NS or xml.localName($top) != $method + "Response") {
         failWith(
-            $what + ": the reply is " + shown(xml.localName($top)) + ", not " + $method + "Response",
+            $what + ": the reply is " + shown(xml.localName($top)) + ", not " + $method +
+                "Response",
             "reply",
             "",
             $r.status);
@@ -859,7 +881,7 @@ func codeName(code as string) {
  *       }
  *   }
  */
-export func errorCode(e as VirtualboxwsError) {
+export func errorCode(e as VirtualboxwsError) as string {
     return $e.code;
 }
 
@@ -966,7 +988,7 @@ func releaseAll(s as Session, refs as list of string) {
  * @param ref {string} the reference
  * @throws {VirtualboxwsError} kind "virtualboxws" if it is not a reference or the service refuses
  */
-export func releaseRef(s as Session, ref as string) {
+export func releaseRef(s as Session, ref as string) as null {
     checkRef($ref, "release");
     callOn($s, "IManagedObjectRef_release", $ref, {}, "release");
 }
@@ -979,7 +1001,8 @@ export func releaseRef(s as Session, ref as string) {
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
  * @return {string} the reference
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or there is no such machine (`VBOX_E_OBJECT_NOT_FOUND`)
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or there is no such
+ *   machine (`VBOX_E_OBJECT_NOT_FOUND`)
  */
 func machine(s as Session, vm as string) {
     checkVm($vm);
@@ -1054,7 +1077,8 @@ func unlockAndRelease(s as Session, sessionRef as string) {
  * @param progress {string} the progress object
  * @param timeoutMs {int} the deadline
  * @param what {string} the operation, for error messages
- * @throws {VirtualboxwsError} kind "virtualboxws" if the operation fails (with its error text and code) or runs past the deadline
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the operation fails (with its error text and
+ *   code) or runs past the deadline
  */
 func waitFor(s as Session, progress as string, timeoutMs as int, what as string) {
     checkRef($progress, $what);
