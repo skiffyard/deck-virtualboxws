@@ -55,7 +55,7 @@ Not in scope:
 - Every error of kind `"virtualboxws"` is a `VirtualboxwsError`: `reason`
   is `"fault"` (a SOAP fault), `"http"` (an HTTP error without a fault),
   `"timeout"` (no answer within the deadline, or a long operation not done
-  by it), `"unreachable"` (no connection or no complete reply), `"reply"`
+  by it), `"unreachable"` (no complete reply), `"reply"`
   (not the expected SOAP), `"operation"` (a long operation failed) or `""`
   (a check before the call); `code` is the fault's `VBOX_E_*` or COM `E_*`
   name, a `0x` code, or `INVALID_OBJECT` for a reference the service no
@@ -105,9 +105,9 @@ Not in scope:
 
 ## Dependencies on the interpreter
 
-- Floor `jennifer >=0.28.0` (the calls 0.29.0 removes are replaced by their 0.28.0 forms); the default binary (capability `net`). The
-  tests use the UTF-8 codec of `encoding.decode` and `strings.replicate`,
-  new in 0.27.0.
+- Floor `jennifer >=0.29.0`, for the declared return types of the exported
+  functions; 0.28.0 added `http`'s `Options.tlsOptions`. The default binary
+  (capability `net`).
 - The bundled `http` and `uri` modules, the `xml` library, tasks with
   `task.waitTimeout`, `task.cancel` and `task.discard`.
 - Kind `"limit"` for reached caps (M28.54) and `"cancelled"` for a cancelled
