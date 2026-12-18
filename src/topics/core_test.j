@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # virtualboxws - white-box tests for the core topic, and the fake web service
 # every topic's tests share. Spliced into virtualboxws_test.j via include.
@@ -140,7 +140,8 @@ func serveSoap(srv as httpd.Server, answers as map of string to string) {
  * A request's method and parameters.
  *
  * @param body {string} the SOAP envelope
- * @return {list of string} the method, then `name=value` per parameter; `!notsoap` if it is not an envelope with one call in VirtualBox's namespace
+ * @return {list of string} the method, then `name=value` per parameter; `!notsoap` if it is not an
+ *   envelope with one call in VirtualBox's namespace
  */
 func summary(body as string) {
     def doc as xml.Value init xml.decode($body);
@@ -462,7 +463,8 @@ func testFaultsCarryTextAndCode() {
     } catch (e) {
         testing.assertEqual(
             $e.message,
-            "virtualboxws: findMachine ghost: Could not find a registered machine named 'ghost' (VBOX_E_OBJECT_NOT_FOUND)");
+            "virtualboxws: findMachine ghost: Could not find a registered machine named 'ghost' " +
+                "(VBOX_E_OBJECT_NOT_FOUND)");
         testing.assertEqual(errorCode($e), "VBOX_E_OBJECT_NOT_FOUND");
         # a VirtualboxwsError: the reason, the code and the HTTP status as fields
         testing.assertEqual($e.reason, "fault");
@@ -524,7 +526,8 @@ func testAReplyForAnotherMethodIsRefused() {
     } catch (e) {
         testing.assertEqual(
             $e.message,
-            "virtualboxws: getId: the reply is \"IMachine_getNameResponse\", not IMachine_getIdResponse");
+            "virtualboxws: getId: the reply is \"IMachine_getNameResponse\", " +
+                "not IMachine_getIdResponse");
     }
 }
 

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # virtualboxws - white-box tests for the snapshots topic. Spliced into
 # virtualboxws_test.j via include.
@@ -20,7 +20,8 @@ func testSnapshotsWalkTheTree() {
     $answers["ISnapshot_getId@" + SNAP_ROOT] = "returnval=id-root";
     $answers["ISnapshot_getName@" + SNAP_ROOT] = "returnval=installed";
     $answers["ISnapshot_getDescription@" + SNAP_ROOT] = "returnval=fresh";
-    $answers["ISnapshot_getChildren@" + SNAP_ROOT] = "returnval=" + SNAP_A + "\nreturnval=" + SNAP_B;
+    $answers["ISnapshot_getChildren@" + SNAP_ROOT] = "returnval=" + SNAP_A + "\nreturnval=" +
+        SNAP_B;
     $answers["ISnapshot_getId@" + SNAP_A] = "returnval=id-a";
     $answers["ISnapshot_getName@" + SNAP_A] = "returnval=patched";
     $answers["ISnapshot_getDescription@" + SNAP_A] = "returnval=";
@@ -114,7 +115,8 @@ func testCloneOn71PassesThePlatform() {
     testing.assertContains(
         $calls,
         "IVirtualBox_createMachine|_this=" + VBOX_REF +
-            "|settingsFile=|name=web2|platform=x86|osTypeId=Ubuntu_64|flags=|cipher=|passwordId=|password=");
+            "|settingsFile=|name=web2|platform=x86|osTypeId=Ubuntu_64|flags=|cipher=|passwordId=|" +
+            "password=");
     testing.assertContains(
         $calls,
         "IMachine_cloneTo|_this=" + MACHINE_REF + "|target=" + MUTABLE_REF +
@@ -158,7 +160,8 @@ func testImportRenamesTheFirstMachine() {
     $answers["IAppliance_read"] = "returnval=" + PROGRESS_REF;
     $answers["IAppliance_interpret"] = "";
     $answers["IAppliance_getVirtualSystemDescriptions"] = "returnval=" + MUTABLE_REF;
-    $answers["IVirtualSystemDescription_getDescription"] = "types=OS\ntypes=Name\ntypes=CPU\nrefs=\nrefs=\nrefs=\nOVFValues=\nOVFValues=\nOVFValues=\n" +
+    $answers["IVirtualSystemDescription_getDescription"] = "types=OS\ntypes=Name\ntypes=CPU\n" +
+        "refs=\nrefs=\nrefs=\nOVFValues=\nOVFValues=\nOVFValues=\n" +
         "VBoxValues=Debian_64\nVBoxValues=debian-12\nVBoxValues=2\n" +
         "extraConfigValues=\nextraConfigValues=\nextraConfigValues=";
     $answers["IVirtualSystemDescription_setFinalValues"] = "";
@@ -176,7 +179,8 @@ func testImportRenamesTheFirstMachine() {
     testing.assertContains(
         $calls,
         "IVirtualSystemDescription_setFinalValues|_this=" + MUTABLE_REF +
-            "|enabled=true|enabled=true|enabled=true|VBoxValues=Debian_64|VBoxValues=build-1|VBoxValues=2|" +
+            "|enabled=true|enabled=true|enabled=true|VBoxValues=Debian_64|VBoxValues=build-1|" +
+            "VBoxValues=2|" +
             "extraConfigValues=|extraConfigValues=|extraConfigValues=");
     testing.assertEqual(strings.count($calls, "setFinalValues"), 1);
     for (def bad in ["/srv/images/debian.zip", ""]) {

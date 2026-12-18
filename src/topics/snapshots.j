@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # virtualboxws - snapshots: snapshots, full and linked clones, and OVA / OVF
 # import and export. Spliced into virtualboxws.j via include.
@@ -11,7 +11,8 @@
  * @field name {string} its name
  * @field uuid {string} its UUID
  * @field description {string} its description, `""` if it has none
- * @field depth {int} how deep in the tree it is: 0 for the first snapshot, 1 for one taken from it, ...
+ * @field depth {int} how deep in the tree it is: 0 for the first snapshot, 1 for one taken from it,
+ *   ...
  * @field current {bool} whether the machine runs from it
  */
 export def struct Snapshot {
@@ -29,13 +30,14 @@ export def struct Snapshot {
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
  * @return {list of Snapshot} the snapshots, empty without any
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable, there is no such machine or a call fails
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable, there is no such machine
+ *   or a call fails
  * @example
  *   for (def snap in virtualboxws.snapshots($s, "web")) {
  *       io.printf("%s%s\n", strings.replicate("  ", $snap.depth), $snap.name);
  *   }
  */
-export func snapshots(s as Session, vm as string) {
+export func snapshots(s as Session, vm as string) as list of Snapshot {
     def m as string init machine($s, $vm);
     defer release($s, $m);
     def what as string init "snapshots " + $vm;
@@ -107,7 +109,11 @@ export func snapshots(s as Session, vm as string) {
  * @example
  *   virtualboxws.takeSnapshot($s, "web", "before-upgrade", "");
  */
-export func takeSnapshot(s as Session, vm as string, name as string, description as string) {
+export func takeSnapshot(
+    s as Session,
+    vm as string,
+    name as string,
+    description as string) as string {
     checkName($name, "the snapshot name");
     checkChars($description, "the description");
     def m as string init machine($s, $vm);
@@ -135,9 +141,10 @@ export func takeSnapshot(s as Session, vm as string, name as string, description
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
  * @param name {string} the snapshot's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses (the machine runs, no such snapshot)
+ * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses
+ *   (the machine runs, no such snapshot)
  */
-export func restoreSnapshot(s as Session, vm as string, name as string) {
+export func restoreSnapshot(s as Session, vm as string, name as string) as null {
     checkName($name, "the snapshot name");
     def m as string init machine($s, $vm);
     defer release($s, $m);
@@ -169,7 +176,7 @@ export func restoreSnapshot(s as Session, vm as string, name as string) {
  * @param name {string} the snapshot's name or UUID
  * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses
  */
-export func deleteSnapshot(s as Session, vm as string, name as string) {
+export func deleteSnapshot(s as Session, vm as string, name as string) as null {
     checkName($name, "the snapshot name");
     def m as string init machine($s, $vm);
     defer release($s, $m);
@@ -205,7 +212,7 @@ export func deleteSnapshot(s as Session, vm as string, name as string) {
  * @example
  *   virtualboxws.clone($s, "template", "web2");
  */
-export func clone(s as Session, vm as string, newName as string) {
+export func clone(s as Session, vm as string, newName as string) as string {
     checkName($newName, "the clone's name");
     def m as string init machine($s, $vm);
     defer release($s, $m);
@@ -223,7 +230,11 @@ export func clone(s as Session, vm as string, newName as string) {
  * @return {string} the clone's UUID
  * @throws {VirtualboxwsError} kind "virtualboxws" if a name is unusable or VirtualBox refuses
  */
-export func linkedClone(s as Session, vm as string, snapshot as string, newName as string) {
+export func linkedClone(
+    s as Session,
+    vm as string,
+    snapshot as string,
+    newName as string) as string {
     checkName($snapshot, "the snapshot name");
     checkName($newName, "the clone's name");
     def what as string init "linkedClone " + $vm;
@@ -308,7 +319,7 @@ func cloneFrom(
  * @return {list of string} the UUIDs of the imported machines
  * @throws {VirtualboxwsError} kind "virtualboxws" if the path is unusable or VirtualBox refuses
  */
-export func importOva(s as Session, path as string) {
+export func importOva(s as Session, path as string) as list of string {
     return importAppliance($s, $path, "");
 }
 
@@ -319,11 +330,12 @@ export func importOva(s as Session, path as string) {
  * @param path {string} the appliance file on the VirtualBox host
  * @param name {string} the imported machine's name
  * @return {list of string} the UUIDs of the imported machines
- * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses (the name is taken)
+ * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses
+ *   (the name is taken)
  * @example
  *   virtualboxws.importAs($s, "/srv/images/debian.ova", "build-1");
  */
-export func importAs(s as Session, path as string, name as string) {
+export func importAs(s as Session, path as string, name as string) as list of string {
     checkName($name, "the machine name");
     return importAppliance($s, $path, $name);
 }
@@ -370,7 +382,8 @@ func importAppliance(s as Session, path as string, name as string) {
  * @param app {string} the appliance
  * @param name {string} the name
  * @param what {string} the operation, for error messages
- * @throws {VirtualboxwsError} kind "virtualboxws" if the appliance holds no machine or VirtualBox refuses
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the appliance holds no machine or VirtualBox
+ *   refuses
  */
 func rename(s as Session, app as string, name as string, what as string) {
     def descriptions as list of string init all(
@@ -418,7 +431,7 @@ func rename(s as Session, app as string, name as string, what as string) {
  * @param path {string} the appliance file to write on the host
  * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses
  */
-export func exportOva(s as Session, vm as string, path as string) {
+export func exportOva(s as Session, vm as string, path as string) as null {
     checkAppliance($path);
     def what as string init "export " + $vm;
     def m as string init machine($s, $vm);

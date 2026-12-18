@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # virtualboxws - guest: guest properties and the guest's IP address. Spliced
 # into virtualboxws.j via include.
@@ -19,7 +19,7 @@ def const IP_POLL_MS as int init 1000;
  * @return {string} its value, `""` when it is not set
  * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or a call fails
  */
-export func guestProperty(s as Session, vm as string, key as string) {
+export func guestProperty(s as Session, vm as string, key as string) as string {
     checkText($key, "the property");
     def m as string init machine($s, $vm);
     defer release($s, $m);
@@ -40,7 +40,7 @@ export func guestProperty(s as Session, vm as string, key as string) {
  * @param value {string} its value; use `unsetGuestProperty` to remove it
  * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses
  */
-export func setGuestProperty(s as Session, vm as string, key as string, value as string) {
+export func setGuestProperty(s as Session, vm as string, key as string, value as string) as null {
     checkText($key, "the property");
     checkText($value, "the property value");
     onMutable(
@@ -59,7 +59,7 @@ export func setGuestProperty(s as Session, vm as string, key as string, value as
  * @param key {string} the property
  * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or VirtualBox refuses
  */
-export func unsetGuestProperty(s as Session, vm as string, key as string) {
+export func unsetGuestProperty(s as Session, vm as string, key as string) as null {
     checkText($key, "the property");
     onMutable(
         $s,
@@ -105,7 +105,7 @@ func onMutable(
  * @return {string} the address, `""` before the guest reports one
  * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable or a call fails
  */
-export func guestIp(s as Session, vm as string, nic as int) {
+export func guestIp(s as Session, vm as string, nic as int) as string {
     checkRange($nic, 0, 35, "the guest interface");
     return guestProperty($s, $vm, "/VirtualBox/GuestInfo/Net/" + convert.toString($nic) + "/V4/IP");
 }
@@ -122,12 +122,13 @@ export func guestIp(s as Session, vm as string, nic as int) {
  * @param nic {int} the guest's network interface, from 0
  * @param timeoutMs {int} how long to wait, 1 to 86400000
  * @return {string} the address
- * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable, a call fails, or no address comes in time
+ * @throws {VirtualboxwsError} kind "virtualboxws" if an argument is unusable, a call fails, or no
+ *   address comes in time
  * @example
  *   virtualboxws.start($s, "web");
  *   def ip as string init virtualboxws.waitForIp($s, "web", 0, 120000);
  */
-export func waitForIp(s as Session, vm as string, nic as int, timeoutMs as int) {
+export func waitForIp(s as Session, vm as string, nic as int, timeoutMs as int) as string {
     checkRange($timeoutMs, 1, 86400000, "the timeout");
     def noIp as string init $vm + " reported no IP address for interface " +
         convert.toString($nic) +

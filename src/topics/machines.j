@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # virtualboxws - machines: the registered machines, one machine's details,
 # and power. Spliced into virtualboxws.j via include.
@@ -70,7 +70,8 @@ export def struct Vm {
  * @field name {string} its name
  * @field uuid {string} its UUID
  * @field osType {string} its guest OS type id, such as `Ubuntu_64`
- * @field state {string} as VBoxManage names it: `poweroff`, `running`, `paused`, `saved`, `aborted`, ...
+ * @field state {string} as VBoxManage names it: `poweroff`, `running`, `paused`, `saved`,
+ *   `aborted`, ...
  * @field memoryMb {int} its memory in MiB
  * @field cpus {int} its processors
  * @field description {string} its description
@@ -104,7 +105,7 @@ export def struct VmInfo {
  *       io.printf("%s %s\n", $m.uuid, $m.name);
  *   }
  */
-export func vms(s as Session) {
+export func vms(s as Session) as list of Vm {
     def refs as list of string init all(
         callOn($s, "IVirtualBox_getMachines", $s.vbox, {}, "getMachines"),
         "returnval");
@@ -124,7 +125,7 @@ export func vms(s as Session) {
  * @return {list of Vm} the machines
  * @throws {VirtualboxwsError} kind "virtualboxws" if a call fails
  */
-export func runningVms(s as Session) {
+export func runningVms(s as Session) as list of Vm {
     def refs as list of string init all(
         callOn($s, "IVirtualBox_getMachines", $s.vbox, {}, "getMachines"),
         "returnval");
@@ -168,7 +169,7 @@ func vmOf(s as Session, ref as string) {
  * @return {bool} whether it is
  * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or a call fails otherwise
  */
-export func hasVm(s as Session, vm as string) {
+export func hasVm(s as Session, vm as string) as bool {
     def ref as string init "";
     try {
         $ref = machine($s, $vm);
@@ -188,12 +189,13 @@ export func hasVm(s as Session, vm as string) {
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
  * @return {VmInfo} the details
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable, there is no such machine (`VBOX_E_OBJECT_NOT_FOUND`) or a call fails
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable, there is no such machine
+ *   (`VBOX_E_OBJECT_NOT_FOUND`) or a call fails
  * @example
  *   def i as virtualboxws.VmInfo init virtualboxws.info($s, "web");
  *   io.printf("%s: %s, %d MiB\n", $i.name, $i.state, $i.memoryMb);
  */
-export func info(s as Session, vm as string) {
+export func info(s as Session, vm as string) as VmInfo {
     def m as string init machine($s, $vm);
     defer release($s, $m);
     def what as string init "info " + $vm;
@@ -232,7 +234,7 @@ export func info(s as Session, vm as string) {
  * @return {string} `poweroff`, `running`, `paused`, `saved`, `aborted`, ...
  * @throws {VirtualboxwsError} kind "virtualboxws" as `info`
  */
-export func state(s as Session, vm as string) {
+export func state(s as Session, vm as string) as string {
     def m as string init machine($s, $vm);
     defer release($s, $m);
     return stateName(attribute($s, "IMachine", "State", $m, "state " + $vm));
@@ -271,11 +273,12 @@ func whole(s as string) {
  *
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or VirtualBox refuses (it already runs: `VBOX_E_INVALID_OBJECT_STATE`)
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or VirtualBox refuses (it
+ *   already runs: `VBOX_E_INVALID_OBJECT_STATE`)
  * @example
  *   virtualboxws.start($s, "web");
  */
-export func start(s as Session, vm as string) {
+export func start(s as Session, vm as string) as null {
     startWith($s, $vm, "headless");
 }
 
@@ -286,9 +289,10 @@ export func start(s as Session, vm as string) {
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
  * @param mode {string} `headless` (no window), `gui` (a window on the host's desktop) or `separate`
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name or mode is unusable or VirtualBox refuses
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name or mode is unusable or VirtualBox
+ *   refuses
  */
-export func startWith(s as Session, vm as string, mode as string) {
+export func startWith(s as Session, vm as string, mode as string) as null {
     if (not lists.contains(START_MODES, $mode)) {
         fail("the start mode must be one of " + strings.join(START_MODES, ", ") + ", got " +
             shown($mode));
@@ -312,7 +316,8 @@ export func startWith(s as Session, vm as string, mode as string) {
  * @param vm {string} the machine's name or UUID
  * @param method {string} the `IConsole` method, such as `powerDown`
  * @param waits {bool} whether it returns an `IProgress` to wait for
- * @throws {VirtualboxwsError} kind "virtualboxws" if the machine is not running or VirtualBox refuses
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the machine is not running or VirtualBox
+ *   refuses
  */
 func onConsole(s as Session, vm as string, method as string, waits as bool) {
     def m as string init machine($s, $vm);
@@ -339,9 +344,10 @@ func onConsole(s as Session, vm as string, method as string, waits as bool) {
  *
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not running
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not
+ *   running
  */
-export func powerOff(s as Session, vm as string) {
+export func powerOff(s as Session, vm as string) as null {
     onConsole($s, $vm, "powerDown", true);
 }
 
@@ -351,9 +357,10 @@ export func powerOff(s as Session, vm as string) {
  *
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not running
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not
+ *   running
  */
-export func acpiShutdown(s as Session, vm as string) {
+export func acpiShutdown(s as Session, vm as string) as null {
     onConsole($s, $vm, "powerButton", false);
 }
 
@@ -362,9 +369,10 @@ export func acpiShutdown(s as Session, vm as string) {
  *
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not running
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not
+ *   running
  */
-export func pause(s as Session, vm as string) {
+export func pause(s as Session, vm as string) as null {
     onConsole($s, $vm, "pause", false);
 }
 
@@ -373,9 +381,10 @@ export func pause(s as Session, vm as string) {
  *
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not paused
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not
+ *   paused
  */
-export func resume(s as Session, vm as string) {
+export func resume(s as Session, vm as string) as null {
     onConsole($s, $vm, "resume", false);
 }
 
@@ -384,9 +393,10 @@ export func resume(s as Session, vm as string) {
  *
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not running
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not
+ *   running
  */
-export func reset(s as Session, vm as string) {
+export func reset(s as Session, vm as string) as null {
     onConsole($s, $vm, "reset", false);
 }
 
@@ -396,9 +406,10 @@ export func reset(s as Session, vm as string) {
  *
  * @param s {Session} the session
  * @param vm {string} the machine's name or UUID
- * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not running
+ * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable or the machine is not
+ *   running
  */
-export func saveState(s as Session, vm as string) {
+export func saveState(s as Session, vm as string) as null {
     def m as string init machine($s, $vm);
     defer release($s, $m);
     def sess as string init newSession($s);

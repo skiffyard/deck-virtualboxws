@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # virtualboxws - white-box tests for the guest topic. Spliced into
 # virtualboxws_test.j via include.
@@ -55,7 +55,8 @@ func testGuestIpAndWaitForIp() {
     } catch (e) {
         testing.assertEqual(
             $e.message,
-            "virtualboxws: web reported no IP address for interface 0 within 300 ms (are the Guest Additions running?)");
+            "virtualboxws: web reported no IP address for interface 0 within 300 ms (are the " +
+                "Guest Additions running?)");
     }
     testing.assertTrue(time.milliseconds(time.sub(time.now(), $started)) < 3000);
     try {
@@ -81,7 +82,8 @@ func testWaitForIpBoundsEachRequest() {
     } catch (e) {
         testing.assertEqual(
             $e.message,
-            "virtualboxws: web reported no IP address for interface 0 within 500 ms (the last request did not answer)");
+            "virtualboxws: web reported no IP address for interface 0 within 500 ms (the last " +
+                "request did not answer)");
     }
     testing.assertTrue(time.milliseconds(time.sub(time.now(), $started)) < 1000);
     stopFake($f);
