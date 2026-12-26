@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # virtualboxws cheatsheet
 
 Every export of `@skiffyard/virtualboxws`. Guides are listed in
@@ -147,6 +144,6 @@ Every error of kind `"virtualboxws"`.
 |---|---|
 | `kind as string` | always `"virtualboxws"` |
 | `message as string` | `virtualboxws: ` and what went wrong |
-| `reason as string` | `"fault"`, `"http"`, `"timeout"`, `"unreachable"` (no complete reply), `"reply"` (not the expected SOAP), `"operation"` (a long operation failed), `""` otherwise |
+| `reason as string` | `"fault"`, `"http"`, `"timeout"` (also `waitForIp` without an address), `"unreachable"` (no complete reply), `"reply"` (not the expected SOAP), `"operation"` (a long operation failed), `""` otherwise |
 | `code as string` | the fault's or operation's code: `VBOX_E_*` / `E_*` / `0x...` / `INVALID_OBJECT`, `""` if none |
 | `status as int` | the reply's HTTP status, 0 if there was none |

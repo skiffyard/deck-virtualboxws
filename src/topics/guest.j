@@ -138,7 +138,7 @@ export func waitForIp(s as Session, vm as string, nic as int, timeoutMs as int) 
     while (true) {
         def left as int init $timeoutMs - time.milliseconds(time.sub(time.now(), $started));
         if ($left <= 0) {
-            fail($noIp + " (are the Guest Additions running?)");
+            failWith($noIp + " (are the Guest Additions running?)", "timeout", "", 0);
         }
         $polling.config.timeoutMs = $s.config.timeoutMs;
         if ($left < $polling.config.timeoutMs) {
@@ -152,7 +152,7 @@ export func waitForIp(s as Session, vm as string, nic as int, timeoutMs as int) 
                 $polling.config.timeoutMs == $s.config.timeoutMs) {
                 throw $e;
             }
-            fail($noIp + " (the last request did not answer)");
+            failWith($noIp + " (the last request did not answer)", "timeout", "", 0);
         }
         if ($ip != "") {
             return $ip;

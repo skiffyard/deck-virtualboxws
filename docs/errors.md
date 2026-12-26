@@ -1,10 +1,7 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Errors
 
 Every failure but a reached `maxBytes`, an unreachable service (see below)
-and a cancelled task (kind `"cancelled"`, passed on unchanged) is a
+and a cancelled task (kind `"cancelled"`, see below) is a
 `virtualboxws.VirtualboxwsError` (kind `"virtualboxws"`), its message starting with `virtualboxws: `. Its `reason` says which case it
 is, so no code needs to read the message:
 
@@ -20,7 +17,8 @@ is, so no code needs to read the message:
   its result code: `virtualboxws: findMachine web: Could not find a
   registered machine named 'web' (VBOX_E_OBJECT_NOT_FOUND)`.
   `reason` is `"fault"` for a refused call and `"operation"` for a failed
-  long operation (`"timeout"` past its deadline), `code` holds the code
+  long operation (`"timeout"` past its deadline, or when `waitForIp` finds no
+  address in time), `code` holds the code
   (`virtualboxws.errorCode(e)` returns it too); `INVALID_OBJECT` means the
   service no longer knows the session (it ended an idle one).
 
@@ -30,6 +28,11 @@ message. A service that cannot be reached at all (connection refused or
 reset, DNS, TLS, a close before any answer) is the other: the `http`
 module's `net.NetError` (kind `"net"`), passed on with its fields; `reason`
 says which, and `sent` false means the service never got the request.
+
+A cancelled task throws kind `"cancelled"` at once. A long operation it
+waited for is cancelled, the machine unlocked and the references released by
+requests that go out in the background; a `defer logoff($s)` ends the web
+session the same way.
 
 ```jennifer
 use io;

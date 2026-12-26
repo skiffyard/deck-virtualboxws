@@ -48,7 +48,8 @@ func missed(what as string) {
  * `name=value` (the reply's elements, in order; `""` for an empty reply), or
  * `!fault <code> <text>` (a RuntimeFault with that decimal result code),
  * `!invalid` (an InvalidObjectFault), `!bare <text>` (a fault without
- * detail), `!raw <status> <body>`, `!sleep <ms>` (then an empty reply). A
+ * detail), `!raw <status> <body>`, `!latin1 <status> <body>`
+ * (the body in Latin-1), `!sleep <ms>` (then an empty reply). A
  * method with no answer gets an E_FAIL fault.
  *
  * @param answers {map of string to string} the answers
@@ -173,6 +174,15 @@ func answerSpec(req as httpd.Request, method as string, spec as string) {
         def rest as string init $spec[5..];
         def sp as int init strings.indexOf($rest, " ");
         httpd.respond($req, convert.toInt($rest[..$sp]), $rest[$sp + 1..]);
+        return;
+    }
+    if (strings.startsWith($spec, "!latin1 ")) {
+        def rest as string init $spec[8..];
+        def sp as int init strings.indexOf($rest, " ");
+        httpd.respond(
+            $req,
+            convert.toInt($rest[..$sp]),
+            encoding.encode("iso-8859-1", $rest[$sp + 1..]));
         return;
     }
     if (strings.startsWith($spec, "!sleep ")) {
@@ -334,6 +344,103 @@ func testEndpointChecksTheUrl() {
     $c.url = "http://vmhost:18083/";
     $c = withPlainHttp($c);
     checkUrl($c);
+}
+
+func testRefusedUrlsHideThePassword() {
+    for (def bad in [
+        "https://admin:s3cret@vmhost/",
+        "https://admin:s3/cret@vmhost/",
+        "admin:s3cret@vmhost",
+        "https://admin:s3 cret@vmhost/"
+    ]) {
+        try {
+            endpoint($bad);
+            missed($bad);
+        } catch (e) {
+            testing.assertEqual($e.kind, "virtualboxws");
+            testing.assertContains($e.message, "***@vmhost");
+            testing.assertFalse(strings.contains($e.message, "s3"));
+        }
+    }
+}
+
+func testAReplyThatIsNotUtf8KeepsItsStatus() {
+    def f as Fake init startFake({
+        "IVirtualBox_getMachines#1": "!latin1 502 Zugriff verweigert, ung\u00fcltig",
+        "IVirtualBox_getMachines#2": "!latin1 200 ung\u00fcltig"
+    });
+    try {
+        vms(fakeSession($f));
+        missed("502");
+    } catch (e) {
+        testing.assertEqual($e.kind, "virtualboxws");
+        testing.assertEqual($e.reason, "http");
+        testing.assertEqual($e.status, 502);
+    }
+    try {
+        vms(fakeSession($f));
+        missed("200");
+    } catch (e) {
+        testing.assertEqual($e.kind, "virtualboxws");
+        testing.assertEqual($e.reason, "reply");
+    }
+    stopFake($f);
+}
+
+# A cancelled task has its operation cancelled, the machine unlocked and every
+# reference released, although its own requests no longer go out.
+func testACancelledTaskCleansUp() {
+    def answers as map of string to string init baseAnswers();
+    $answers["IMachine_launchVMProcess"] = "returnval=" + PROGRESS_REF;
+    $answers["IProgress_getCompleted"] = "returnval=false";
+    $answers["IProgress_waitForCompletion"] = "!sleep 100";
+    $answers["IProgress_cancel"] = "";
+    def f as Fake init startFake($answers);
+    def s as Session init fakeSession($f);
+    def t as task of bool init spawn {
+        start($s, "web");
+        return true;
+    };
+    time.sleep(time.fromMilliseconds(400));
+    task.cancel($t);
+    try {
+        task.wait($t);
+        missed("cancelled");
+    } catch (e) {
+        testing.assertEqual($e.kind, "cancelled");
+    }
+    time.sleep(time.fromMilliseconds(600));
+    def seen as list of string init stopFake($f);
+    testing.assertTrue(lists.contains($seen, "IProgress_cancel|_this=" + PROGRESS_REF));
+    testing.assertTrue(lists.contains($seen, "ISession_unlockMachine|_this=" + SESSION_REF));
+    for (def ref in [MACHINE_REF, SESSION_REF, PROGRESS_REF]) {
+        testing.assertTrue(lists.contains($seen, "IManagedObjectRef_release|_this=" + $ref));
+    }
+}
+
+func testACancelledTaskStillLogsOff() {
+    def f as Fake init startFake({
+        "IWebsessionManager_logoff": "",
+        "IVirtualBox_getMachines": "!sleep 300"
+    });
+    def s as Session init fakeSession($f);
+    def t as task of bool init spawn {
+        defer logoff($s);
+        vms($s);
+        return true;
+    };
+    time.sleep(time.fromMilliseconds(100));
+    task.cancel($t);
+    try {
+        task.wait($t);
+        missed("cancelled");
+    } catch (e) {
+        testing.assertEqual($e.kind, "cancelled");
+    }
+    time.sleep(time.fromMilliseconds(600));
+    testing.assertTrue(lists.contains(
+        stopFake($f),
+        "IWebsessionManager_logoff|refIVirtualBox=" + VBOX_REF));
 }
 
 func testWithFunctionsCheckTheirValues() {
@@ -519,7 +626,12 @@ func testAReplyForAnotherMethodIsRefused() {
         "\"><s:Body><v:IMachine_getNameResponse/></s:Body></s:Envelope>";
     try {
         reply(
-            http.Response{status: 200, statusText: "OK", headers: {}, body: $body},
+            http.BytesResponse{
+                status: 200,
+                statusText: "OK",
+                headers: {},
+                body: encoding.encode("utf-8", $body)
+            },
             "IMachine_getId",
             "getId");
         missed("other method");

@@ -14,7 +14,7 @@
  * everything it held. Every object reference a call obtains is released
  * before the call returns, also on error. Long operations (start, power off,
  * snapshots, clones, import, export) are waited for with a deadline and
- * cancelled when they pass it. Plain `http` is refused except on this
+ * cancelled when they pass it or the task is cancelled. Plain `http` is refused except on this
  * machine unless asked for: `logon` sends the password. Every failure is a
  * `VirtualboxwsError` (kind `"virtualboxws"`), with the `VBOX_E_*` code where
  * VirtualBox gives one, except a reply over `maxBytes` (kind `"limit"`), a
@@ -38,6 +38,7 @@
  *   virtualboxws.logoff($s);
  */
 use convert;
+use encoding;
 use io;
 use lists;
 use maps;

@@ -133,11 +133,12 @@ export def struct Session {
  * @field kind {string} always `"virtualboxws"`
  * @field message {string} `virtualboxws: ` and what went wrong
  * @field reason {string} `"fault"` (the service answered with a SOAP fault), `"http"` (an HTTP
- *   error without a fault), `"timeout"` (no answer within the deadline, or a long operation not
- *   done by it), `"unreachable"` (no complete reply; a service that cannot be reached at all is a
- *   `net.NetError`, kind `"net"`), `"reply"` (a reply that is not the expected SOAP), `"operation"`
- *   (a long operation such as a clone or an import failed; `code` is its result code), or `""` for
- *   any other failure (a check before the call, a refused logon's follow-up checks)
+ *   error without a fault), `"timeout"` (no answer within the deadline, a long operation not done
+ *   by it, or no address in `waitForIp`'s time), `"unreachable"` (no complete reply; a service that
+ *   cannot be reached at all is a `net.NetError`, kind `"net"`), `"reply"` (a reply that is not the
+ *   expected SOAP), `"operation"` (a long operation such as a clone or an import failed; `code` is
+ *   its result code), or `""` for any other failure (a check before the call, a refused logon's
+ *   follow-up checks)
  * @field code {string} the fault's code: a `VBOX_E_*` or COM `E_*` name, `0x` and eight hex digits,
  *   or `INVALID_OBJECT` for a reference the service no longer knows; `""` when there is none
  * @field status {int} the HTTP status of the reply, 0 when there was none
@@ -317,24 +318,43 @@ func checkUrl(c as Config) {
     if (regex.matches('[\x00-\x20\x7f-\x9f]', $url) or strings.contains($url, "#") or
         strings.contains($url, "?") or strings.contains(authority($url), "@")) {
         fail("the URL must be http(s)://host[:port]/path without spaces, login, query or " +
-            "fragment, got " + shown($url));
+            "fragment, got " + shownUrl($url));
     }
     def u as uri.Uri;
     try {
         $u = uri.parse($url);
     } catch (e) {
-        fail("the URL is not a URL: " + shown($url));
+        fail("the URL is not a URL: " + shownUrl($url));
     }
     def scheme as string init strings.lower($u.scheme);
     if ($u.host == "" or not regex.matches('^[0-9]*$', $u.port) or
         ($scheme != "https" and $scheme != "http")) {
-        fail("the URL must be http(s)://host[:port]/path, got " + shown($url));
+        fail("the URL must be http(s)://host[:port]/path, got " + shownUrl($url));
     }
     if ($scheme == "http" and not $c.allowPlainHttp and
         not lists.contains(LOOPBACK, strings.lower($u.host))) {
         fail("plain http to " + shown($u.host) +
             " would send the password in clear: use https, or allow it with withPlainHttp");
     }
+}
+
+/**
+ * A refused URL quoted for an error message, with everything between its
+ * scheme and its last `@` as `***`: a login part holds a password.
+ *
+ * @param url {string} the URL
+ * @return {string} the URL in double quotes
+ */
+func shownUrl(url as string) {
+    def parts as list of string init strings.split($url, "@");
+    if (len($parts) == 1) {
+        return shown($url);
+    }
+    def scheme as string init "";
+    if (strings.contains($parts[0], "://")) {
+        $scheme = strings.split($parts[0], "://")[0] + "://";
+    }
+    return shown($scheme + "***@" + $parts[len($parts) - 1]);
 }
 
 /**
@@ -509,6 +529,7 @@ export func logon(c as Config, username as string, password as string) as Sessio
  * @param s {Session} the session
  * @throws {VirtualboxwsError} kind "virtualboxws" if the service cannot be reached or refuses (a
  *   session it already ended is not an error)
+ * @throws {Error} kind "cancelled" in a cancelled task; the service still gets the logoff
  */
 export func logoff(s as Session) as null {
     try {
@@ -519,6 +540,13 @@ export func logoff(s as Session) as null {
             $s.config.timeoutMs,
             "logoff");
     } catch (e) {
+        if (isCancelled($e.kind, $e.message)) {
+            def c as Config init $s.config;
+            def vbox as string init $s.vbox;
+            task.discard(spawn {
+                return attempt($c, "IWebsessionManager_logoff", {"refIVirtualBox": [$vbox]});
+            });
+        }
         if ($e.kind != "virtualboxws" or $e.code != "INVALID_OBJECT") {
             throw $e;
         }
@@ -640,20 +668,20 @@ func exchange(
     def url as string init $c.url;
     def tls as net.TLSOptions init $c.tls;
     def maxBytes as int init $c.maxBytes;
-    def t as task of http.Response init spawn {
-        return http.send(
+    def t as task of http.BytesResponse init spawn {
+        return http.sendBytes(
             "POST",
             $url,
             {"Content-Type": "text/xml; charset=utf-8", "SOAPAction": "\"\""},
-            $body,
+            encoding.encode("utf-8", $body),
             httpOptions($timeoutMs, $maxBytes, $tls));
     };
-    def r as http.Response;
+    def r as http.BytesResponse;
     try {
         $r = task.waitTimeout($t, $timeoutMs);
     } catch (e) {
         # the caller cancelled the task: kind "cancelled"
-        if ($e.kind == "cancelled" or $e.message == "task cancelled") {
+        if (isCancelled($e.kind, $e.message)) {
             task.cancel($t);
             task.discard($t);
             throw $e;
@@ -696,6 +724,38 @@ func exchange(
 }
 
 /**
+ * Whether a caught error is this task's cancellation.
+ *
+ * @param kind {string} the error's kind
+ * @param message {string} its message
+ * @return {bool} whether it is
+ */
+func isCancelled(kind as string, message as string) {
+    return $kind == "cancelled" or $message == "task cancelled";
+}
+
+/**
+ * Send one request and ignore how it ends: the cleanup of a cancelled task,
+ * whose own requests are cancelled before they reach the service. It runs in
+ * a task of its own, which that cancellation does not reach and nobody waits
+ * for. Without it a machine stays locked until the service ends the web
+ * session.
+ *
+ * @param c {Config} the configuration
+ * @param method {string} the method
+ * @param args {map of string to list of string} the parameters
+ * @return {bool} whether the service did it
+ */
+func attempt(c as Config, method as string, args as map of string to list of string) {
+    try {
+        exchange($c, $method, $args, $c.timeoutMs, $method);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+/**
  * The SOAP 1.1 envelope of a request: the method's element in VirtualBox's
  * namespace, each parameter an unqualified child, an array parameter one
  * child per value.
@@ -714,6 +774,9 @@ func envelope(method as string, args as map of string to list of string) {
             }
         }
     } catch (e) {
+        if (isCancelled($e.kind, $e.message)) {
+            throw $e;
+        }
         fail($method + ": a parameter holds a character XML cannot carry");
     }
     def bodyEl as xml.Value init xml.append(xml.elementNS(SOAP_NS, "soap:Body"), $request);
@@ -724,17 +787,17 @@ func envelope(method as string, args as map of string to list of string) {
 /**
  * The elements of a SOAP reply, or the error its fault describes.
  *
- * @param r {http.Response} the HTTP response
+ * @param r {http.BytesResponse} the HTTP response
  * @param method {string} the method called
  * @param what {string} the operation, for error messages
  * @return {map of string to list of string} the reply's elements by name
  * @throws {VirtualboxwsError} kind "virtualboxws" for a fault, an HTTP error or a reply that is not
  *   the method's
  */
-func reply(r as http.Response, method as string, what as string) {
+func reply(r as http.BytesResponse, method as string, what as string) {
     def doc as xml.Value;
     try {
-        $doc = xml.decode($r.body);
+        $doc = xml.decode(encoding.decode("utf-8", $r.body));
     } catch (e) {
         if ($r.status != 200) {
             failWith(
@@ -952,7 +1015,8 @@ func checkRef(ref as string, what as string) {
 
 /**
  * Release an object reference the deck obtained; failures are ignored (the
- * session's end frees it anyway).
+ * session's end frees it anyway). In a cancelled task it is released behind
+ * the caller's back (`attempt`).
  *
  * @param s {Session} the session
  * @param ref {string} the reference, `""` for none
@@ -964,7 +1028,12 @@ func release(s as Session, ref as string) {
     try {
         callOn($s, "IManagedObjectRef_release", $ref, {}, "release");
     } catch (e) {
-        $ref = "";
+        if (isCancelled($e.kind, $e.message)) {
+            def c as Config init $s.config;
+            task.discard(spawn {
+                return attempt($c, "IManagedObjectRef_release", {"_this": [$ref]});
+            });
+        }
     }
 }
 
@@ -1055,7 +1124,8 @@ func lock(
 
 /**
  * Unlock a session's machine and release the session; failures are
- * ignored, for cleanup.
+ * ignored, for cleanup. In a cancelled task both happen behind the caller's
+ * back (`attempt`), in that order.
  *
  * @param s {Session} the session
  * @param sessionRef {string} the `ISession`
@@ -1064,14 +1134,22 @@ func unlockAndRelease(s as Session, sessionRef as string) {
     try {
         callOn($s, "ISession_unlockMachine", $sessionRef, {}, "unlockMachine");
     } catch (e) {
-        $sessionRef = $sessionRef;
+        if (isCancelled($e.kind, $e.message)) {
+            def c as Config init $s.config;
+            task.discard(spawn {
+                attempt($c, "ISession_unlockMachine", {"_this": [$sessionRef]});
+                return attempt($c, "IManagedObjectRef_release", {"_this": [$sessionRef]});
+            });
+            return;
+        }
     }
     release($s, $sessionRef);
 }
 
 /**
  * Wait for an `IProgress` to complete, asking the service to wait a second
- * at a time, then release it. Past the deadline the operation is cancelled.
+ * at a time, then release it. Past the deadline, or when the task is
+ * cancelled, the operation is cancelled.
  *
  * @param s {Session} the session
  * @param progress {string} the progress object
@@ -1082,7 +1160,33 @@ func unlockAndRelease(s as Session, sessionRef as string) {
  */
 func waitFor(s as Session, progress as string, timeoutMs as int, what as string) {
     checkRef($progress, $what);
-    defer release($s, $progress);
+    try {
+        complete($s, $progress, $timeoutMs, $what);
+    } catch (e) {
+        if (isCancelled($e.kind, $e.message)) {
+            def c as Config init $s.config;
+            task.discard(spawn {
+                attempt($c, "IProgress_cancel", {"_this": [$progress]});
+                return attempt($c, "IManagedObjectRef_release", {"_this": [$progress]});
+            });
+        } else {
+            release($s, $progress);
+        }
+        throw $e;
+    }
+    release($s, $progress);
+}
+
+/**
+ * Wait for an `IProgress` for `waitFor`, which releases it.
+ *
+ * @param s {Session} the session
+ * @param progress {string} the progress object
+ * @param timeoutMs {int} the deadline
+ * @param what {string} the operation, for error messages
+ * @throws {VirtualboxwsError} kind "virtualboxws", as `waitFor`
+ */
+func complete(s as Session, progress as string, timeoutMs as int, what as string) {
     def started as time.Time init time.now();
     while (attribute($s, "IProgress", "Completed", $progress, $what) != "true") {
         def left as int init $timeoutMs - time.milliseconds(time.sub(time.now(), $started));

@@ -57,6 +57,7 @@ func testGuestIpAndWaitForIp() {
             $e.message,
             "virtualboxws: web reported no IP address for interface 0 within 300 ms (are the " +
                 "Guest Additions running?)");
+        testing.assertEqual($e.reason, "timeout");
     }
     testing.assertTrue(time.milliseconds(time.sub(time.now(), $started)) < 3000);
     try {
@@ -84,6 +85,7 @@ func testWaitForIpBoundsEachRequest() {
             $e.message,
             "virtualboxws: web reported no IP address for interface 0 within 500 ms (the last " +
                 "request did not answer)");
+        testing.assertEqual($e.reason, "timeout");
     }
     testing.assertTrue(time.milliseconds(time.sub(time.now(), $started)) < 1000);
     stopFake($f);

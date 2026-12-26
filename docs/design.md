@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -38,6 +35,10 @@ Not in scope:
 - **Long operations.** A method that returns `IProgress` is polled one second
   at a time until it completes or its deadline passes, then cancelled; a
   failed operation reports its own error text and result code.
+- **Cancelled tasks clean up in the background.** A cancelled task's own
+  requests no longer go out, so the cancel, the unlock, the releases and the
+  logoff are sent by a task of their own that nobody waits for. Otherwise the
+  machine stays locked until the service ends the idle web session.
 - **One version difference.** Only `IVirtualBox_createMachine` differs
   between 7.0 and 7.1 (7.1 adds a platform architecture); `clone` reads the
   platform from the source machine to fill it in.
@@ -54,8 +55,8 @@ Not in scope:
 
 - Every error of kind `"virtualboxws"` is a `VirtualboxwsError`: `reason`
   is `"fault"` (a SOAP fault), `"http"` (an HTTP error without a fault),
-  `"timeout"` (no answer within the deadline, or a long operation not done
-  by it), `"unreachable"` (no complete reply), `"reply"`
+  `"timeout"` (no answer within the deadline, a long operation not done
+  by it, or no address in `waitForIp`'s time), `"unreachable"` (no complete reply), `"reply"`
   (not the expected SOAP), `"operation"` (a long operation failed) or `""`
   (a check before the call); `code` is the fault's `VBOX_E_*` or COM `E_*`
   name, a `0x` code, or `INVALID_OBJECT` for a reference the service no
@@ -87,7 +88,7 @@ Not in scope:
 
 ## Testing and validation
 
-- `src/virtualboxws_test.j` includes the four topic overlays (36 tests). A
+- `src/virtualboxws_test.j` includes the four topic overlays (40 tests). A
   loopback fake built on `httpd` answers by method and object reference from
   short specs (values, faults, invalid-object faults, raw HTTP replies,
   delays) and records every request, so tests assert both what was sent and
