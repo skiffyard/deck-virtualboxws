@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # @skiffyard/virtualboxws
 
 Oracle™ VirtualBox™ 7 from a Jennifer program over VirtualBox's SOAP web
