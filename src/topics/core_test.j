@@ -621,6 +621,27 @@ func testRepliesThatAreNotSoap() {
     testing.assertFalse(strings.contains(strings.join($seen, ";"), "!"));
 }
 
+func testADecoderCapIsALimit() {
+    def deep as string init strings.replicate("<a>", 200000);
+    for (def status in [200, 500]) {
+        try {
+            reply(
+                http.BytesResponse{
+                    status: $status,
+                    statusText: "",
+                    headers: {},
+                    body: encoding.encode("utf-8", $deep)
+                },
+                "IMachine_getId",
+                "getId");
+            missed("deep");
+        } catch (e) {
+            testing.assertEqual($e.kind, "limit");
+            testing.assertContains($e.message, "virtualboxws: getId: the reply: ");
+        }
+    }
+}
+
 func testAReplyForAnotherMethodIsRefused() {
     def body as string init "<s:Envelope xmlns:s=\"" + SOAP_NS + "\" xmlns:v=\"" + VBOX_NS +
         "\"><s:Body><v:IMachine_getNameResponse/></s:Body></s:Envelope>";

@@ -59,6 +59,73 @@ func testNoSnapshots() {
     stopFake($f);
 }
 
+func testAMalformedSnapshotCountIsNoEmptyList() {
+    for (def count in ["", "none", "-1"]) {
+        def answers as map of string to string init baseAnswers();
+        $answers["IMachine_getSnapshotCount"] = "returnval=" + $count;
+        def f as Fake init startFake($answers);
+        try {
+            snapshots(fakeSession($f), "web");
+            missed("count " + $count);
+        } catch (e) {
+            testing.assertEqual([$e.kind, $e.reason], ["virtualboxws", "reply"]);
+        }
+        testing.assertEqual(released(stopFake($f)), MACHINE_REF);
+    }
+}
+
+/**
+ * Answers for a machine whose root snapshot has two children, of which the
+ * first is walked before `SNAP_B` is.
+ *
+ * @param count {int} the machine's snapshot count
+ * @return {map of string to string} the answers
+ */
+func treeAnswers(count as int) as map of string to string {
+    def answers as map of string to string init baseAnswers();
+    $answers["IMachine_getSnapshotCount"] = "returnval=" + convert.toString($count);
+    $answers["IMachine_getCurrentSnapshot"] = "returnval=";
+    $answers["IMachine_findSnapshot"] = "returnval=" + SNAP_ROOT;
+    $answers["ISnapshot_getId"] = "returnval=id";
+    $answers["ISnapshot_getName"] = "returnval=name";
+    $answers["ISnapshot_getDescription"] = "returnval=";
+    $answers["ISnapshot_getChildren@" + SNAP_ROOT] = "returnval=" + SNAP_A + "\nreturnval=" +
+        SNAP_B;
+    $answers["ISnapshot_getChildren@" + SNAP_B] = "";
+    return $answers;
+}
+
+func testABadChildReferenceReleasesTheRest() {
+    def answers as map of string to string init treeAnswers(5);
+    $answers["ISnapshot_getChildren@" + SNAP_A] = "returnval=" + SNAP_CUR + "\nreturnval=junk";
+    def f as Fake init startFake($answers);
+    try {
+        snapshots(fakeSession($f), "web");
+        missed("junk");
+    } catch (e) {
+        testing.assertEqual($e.kind, "virtualboxws");
+        testing.assertContains($e.message, "no object reference");
+    }
+    testing.assertEqual(
+        released(stopFake($f)),
+        MACHINE_REF + "," + SNAP_ROOT + "," + SNAP_A + "," + SNAP_B + "," + SNAP_CUR);
+}
+
+func testMoreSnapshotsThanCountedIsALimit() {
+    # SNAP_A is its own child, without end
+    def answers as map of string to string init treeAnswers(4);
+    $answers["ISnapshot_getChildren@" + SNAP_A] = "returnval=" + SNAP_A;
+    def f as Fake init startFake($answers);
+    try {
+        snapshots(fakeSession($f), "web");
+        missed("a loop");
+    } catch (e) {
+        testing.assertEqual($e.kind, "limit");
+        testing.assertContains($e.message, "more snapshots than the 4");
+    }
+    testing.assertContains(released(stopFake($f)), SNAP_B);
+}
+
 func testTakeRestoreDeleteSnapshot() {
     def answers as map of string to string init baseAnswers();
     $answers["IMachine_takeSnapshot"] = "id=d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f6a\nreturnval=" +

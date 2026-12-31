@@ -57,14 +57,15 @@ Not in scope:
   is `"fault"` (a SOAP fault), `"http"` (an HTTP error without a fault),
   `"timeout"` (no answer within the deadline, a long operation not done
   by it, or no address in `waitForIp`'s time), `"unreachable"` (no complete reply), `"reply"`
-  (not the expected SOAP), `"operation"` (a long operation failed) or `""`
+  (not the expected SOAP, or a count that is not a number), `"operation"` (a long operation failed) or `""`
   (a check before the call); `code` is the fault's `VBOX_E_*` or COM `E_*`
   name, a `0x` code, or `INVALID_OBJECT` for a reference the service no
   longer knows; `status` is the HTTP status.
 - `errorCode` returns the `code` field. Logon refusal, existence checks and
   the guest-property wait read fields, never the deck's own messages.
-- A reply over `maxBytes` is kind `"limit"`; a cancelled task stays
-  `"cancelled"`.
+- A reached cap is kind `"limit"`: `maxBytes`, the caps of `xml.decode` (checked
+  before the HTTP status), more snapshots than the machine's `SnapshotCount`. A
+  cancelled task stays `"cancelled"`.
 - A service that cannot be reached (refused, reset, unreachable, DNS, TLS,
   a close before any reply) is the `http` module's `net.NetError`, kind
   `"net"`, passed on unchanged so its `reason`, `sent` and `replied` stay
@@ -77,7 +78,9 @@ Not in scope:
   `[::1]`; `DEFAULT_URL` is `http://localhost:18083/`). Another host needs
   `https` (`withTls`) or an explicit `withPlainHttp`, since the logon
   password would otherwise cross the network in clear.
-- Replies are capped at `DEFAULT_MAX_BYTES` (1 MiB, `withMaxBytes`).
+- Replies are capped at `DEFAULT_MAX_BYTES` (1 MiB, `withMaxBytes`), and the
+  snapshot walk at the machine's `SnapshotCount`, so a service cannot keep it
+  going.
 - Parameters are encoded with `xml`; a control character XML cannot carry is
   refused before sending. References must have the service's
   `%016x-%016x` shape; arguments are limited in length.
@@ -88,7 +91,7 @@ Not in scope:
 
 ## Testing and validation
 
-- `src/virtualboxws_test.j` includes the four topic overlays (40 tests). A
+- `src/virtualboxws_test.j` includes the four topic overlays (45 tests). A
   loopback fake built on `httpd` answers by method and object reference from
   short specs (values, faults, invalid-object faults, raw HTTP replies,
   delays) and records every request, so tests assert both what was sent and

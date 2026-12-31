@@ -655,7 +655,7 @@ func attribute(s as Session, iface as string, name as string, this as string, wh
  * @return {map of string to list of string} the reply's elements
  * @throws {VirtualboxwsError} kind "virtualboxws" if the reply is incomplete, answers too late or
  *   not SOAP, or returns a fault
- * @throws {Error} kind "limit" if the reply is over `maxBytes`
+ * @throws {Error} kind "limit" if the reply is over `maxBytes` or reaches a cap of `xml.decode`
  * @throws {net.NetError} kind "net" if the service cannot be reached
  */
 func exchange(
@@ -793,12 +793,20 @@ func envelope(method as string, args as map of string to list of string) {
  * @return {map of string to list of string} the reply's elements by name
  * @throws {VirtualboxwsError} kind "virtualboxws" for a fault, an HTTP error or a reply that is not
  *   the method's
+ * @throws {Error} kind "limit" if the reply reaches a cap of `xml.decode`
  */
 func reply(r as http.BytesResponse, method as string, what as string) {
     def doc as xml.Value;
     try {
         $doc = xml.decode(encoding.decode("utf-8", $r.body));
     } catch (e) {
+        # a cap of the decoder, whatever the status
+        if ($e.kind == "limit") {
+            throw Error{
+                kind: "limit",
+                message: "virtualboxws: " + $what + ": the reply: " + cleaned($e.message, 120)
+            };
+        }
         if ($r.status != 200) {
             failWith(
                 $what + ": HTTP " + convert.toString($r.status) + " " + cleaned($r.statusText, 80),
@@ -1019,10 +1027,10 @@ func checkRef(ref as string, what as string) {
  * the caller's back (`attempt`).
  *
  * @param s {Session} the session
- * @param ref {string} the reference, `""` for none
+ * @param ref {string} the reference; anything else, such as `""` for none, is skipped
  */
 func release(s as Session, ref as string) {
-    if ($ref == "") {
+    if (not regex.matches(REF, $ref)) {
         return;
     }
     try {

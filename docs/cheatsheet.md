@@ -8,7 +8,7 @@ import "@skiffyard/virtualboxws/" as virtualboxws;
 ```
 
 Every failure is a `VirtualboxwsError` (kind `"virtualboxws"`), except a
-reply over `maxBytes` (kind `"limit"`), a cancelled task (kind `"cancelled"`)
+reached cap (kind `"limit"`), a cancelled task (kind `"cancelled"`)
 and a service that cannot be reached (a `net.NetError`, kind `"net"`). A `c` argument is a
 `Config`, an `s` a `Session`, a `vm` a machine's name or UUID.
 

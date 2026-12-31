@@ -216,13 +216,15 @@ export func info(s as Session, vm as string) as VmInfo {
         uuid: attribute($s, "IMachine", "Id", $m, $what),
         osType: attribute($s, "IMachine", "OSTypeId", $m, $what),
         state: stateName(attribute($s, "IMachine", "State", $m, $what)),
-        memoryMb: whole(attribute($s, "IMachine", "MemorySize", $m, $what)),
-        cpus: whole(attribute($s, "IMachine", "CPUCount", $m, $what)),
+        memoryMb: whole(attribute($s, "IMachine", "MemorySize", $m, $what), $what + ": MemorySize"),
+        cpus: whole(attribute($s, "IMachine", "CPUCount", $m, $what), $what + ": CPUCount"),
         description: attribute($s, "IMachine", "Description", $m, $what),
         configFile: attribute($s, "IMachine", "SettingsFilePath", $m, $what),
         sessionState: attribute($s, "IMachine", "SessionState", $m, $what),
         currentSnapshot: $current,
-        snapshotCount: whole(attribute($s, "IMachine", "SnapshotCount", $m, $what))
+        snapshotCount: whole(
+            attribute($s, "IMachine", "SnapshotCount", $m, $what),
+            $what + ": SnapshotCount")
     };
 }
 
@@ -254,14 +256,16 @@ func stateName(apiState as string) {
 }
 
 /**
- * A whole number from a reply.
+ * A count or size from a reply.
  *
  * @param s {string} the text
- * @return {int} the number, 0 if it is none
+ * @param what {string} the operation and the attribute, for the message
+ * @return {int} the number
+ * @throws {VirtualboxwsError} kind "virtualboxws", reason `"reply"`, if it is not a number from 0
  */
-func whole(s as string) {
-    if (not regex.matches('^-?[0-9]{1,18}$', $s)) {
-        return 0;
+func whole(s as string, what as string) {
+    if (not regex.matches('^[0-9]{1,18}$', $s)) {
+        failWith($what + ": " + shown($s) + " is not a number", "reply", "", 0);
     }
     return convert.toInt($s);
 }

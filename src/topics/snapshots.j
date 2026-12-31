@@ -32,6 +32,7 @@ export def struct Snapshot {
  * @return {list of Snapshot} the snapshots, empty without any
  * @throws {VirtualboxwsError} kind "virtualboxws" if the name is unusable, there is no such machine
  *   or a call fails
+ * @throws {Error} kind "limit" if the tree holds more snapshots than the machine's count
  * @example
  *   for (def snap in virtualboxws.snapshots($s, "web")) {
  *       io.printf("%s%s\n", strings.replicate("  ", $snap.depth), $snap.name);
@@ -42,7 +43,10 @@ export func snapshots(s as Session, vm as string) as list of Snapshot {
     defer release($s, $m);
     def what as string init "snapshots " + $vm;
     def out as list of Snapshot init [];
-    if (whole(attribute($s, "IMachine", "SnapshotCount", $m, $what)) == 0) {
+    def count as int init whole(
+        attribute($s, "IMachine", "SnapshotCount", $m, $what),
+        $what + ": SnapshotCount");
+    if ($count == 0) {
         return $out;
     }
     def currentId as string init "";
@@ -78,16 +82,26 @@ export func snapshots(s as Session, vm as string) as list of Snapshot {
                 current: $uuid == $currentId
             };
             $children = all(callOn($s, "ISnapshot_getChildren", $ref, {}, $what), "returnval");
+            for (def child in $children) {
+                checkRef($child, $what);
+            }
+            if (len($out) + len($stack) + len($children) > $count) {
+                throw Error{
+                    kind: "limit",
+                    message: "virtualboxws: " + $what + ": more snapshots than the " +
+                        convert.toString($count) + " the machine counts"
+                };
+            }
         } catch (e) {
             release($s, $ref);
             releaseAll($s, $stack);
+            releaseAll($s, $children);
             throw $e;
         }
         release($s, $ref);
         # push in reverse, so the first child comes next
         def i as int init len($children) - 1;
         while ($i >= 0) {
-            checkRef($children[$i], $what);
             $stack[] = $children[$i];
             $depths[] = $depth + 1;
             $i = $i - 1;

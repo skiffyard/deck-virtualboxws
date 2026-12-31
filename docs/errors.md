@@ -1,6 +1,6 @@
 # Errors
 
-Every failure but a reached `maxBytes`, an unreachable service (see below)
+Every failure but a reached cap, an unreachable service (see below)
 and a cancelled task (kind `"cancelled"`, see below) is a
 `virtualboxws.VirtualboxwsError` (kind `"virtualboxws"`), its message starting with `virtualboxws: `. Its `reason` says which case it
 is, so no code needs to read the message:
@@ -10,7 +10,8 @@ is, so no code needs to read the message:
   control character, a number out of range;
 - the service sends no complete reply (`reason` `"unreachable"`), answers past the
   deadline (`"timeout"`), an HTTP
-  error (`"http"`, with `status`) or something that is not SOAP (`"reply"`);
+  error (`"http"`, with `status`) or something it should not (`"reply"`): not
+  SOAP, or a memory size, processor or snapshot count that is not a number;
 - `logon` is refused, or VirtualBox is older than 7;
 - VirtualBox refuses a call, or a long operation fails or passes its
   deadline (it is then cancelled). The message carries VirtualBox's text and
@@ -22,9 +23,12 @@ is, so no code needs to read the message:
   (`virtualboxws.errorCode(e)` returns it too); `INVALID_OBJECT` means the
   service no longer knows the session (it ended an idle one).
 
-A reply over `maxBytes` is one exception: an `Error` of kind `"limit"`,
-the kind every library uses for a reached cap, with the same `virtualboxws: `
-message. A service that cannot be reached at all (connection refused or
+A reached cap is one exception: an `Error` of kind `"limit"`, the kind every
+library uses for it, with the same `virtualboxws: ` message. The caps are
+`maxBytes`, the nesting and node caps of `xml.decode` (whatever the HTTP
+status), and for `snapshots` the machine's own snapshot count: a tree that
+holds more ends there (a snapshot taken during the call can do that; call
+again). A service that cannot be reached at all (connection refused or
 reset, DNS, TLS, a close before any answer) is the other: the `http`
 module's `net.NetError` (kind `"net"`), passed on with its fields; `reason`
 says which, and `sent` false means the service never got the request.

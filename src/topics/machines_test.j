@@ -99,7 +99,22 @@ func testStateNames() {
     testing.assertEqual(state($s, "web"), "aborted-saved");
     testing.assertEqual(state($s, "web"), "somethingnew");
     stopFake($f);
-    testing.assertEqual(whole("x"), 0);
+}
+
+func testCountsAreNumbers() {
+    testing.assertEqual(whole("0", "count"), 0);
+    testing.assertEqual(whole("2048", "count"), 2048);
+    for (def bad in ["", "x", "-1", "1.5", "1234567890123456789"]) {
+        try {
+            whole($bad, "info web: CPUCount");
+            missed($bad);
+        } catch (e) {
+            testing.assertEqual([$e.kind, $e.reason], ["virtualboxws", "reply"]);
+            testing.assertEqual(
+                $e.message,
+                "virtualboxws: info web: CPUCount: \"" + $bad + "\" is not a number");
+        }
+    }
 }
 
 func testStartLaunchesAndUnlocks() {
