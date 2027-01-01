@@ -841,6 +841,6 @@ func testWaitForCancelsAtTheDeadline() {
 }
 
 func testShownCleans() {
-    testing.assertEqual(shown("a\u0001b‮c"), "\"a?b?c\"");
+    testing.assertEqual(shown("a\u0001b\u202ec"), "\"a?b?c\"");
     testing.assertEqual(len(shown(strings.replicate("x", 300))), 205);
 }
